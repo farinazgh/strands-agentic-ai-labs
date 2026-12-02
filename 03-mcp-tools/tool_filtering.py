@@ -3,6 +3,11 @@
 from mcp.client.streamable_http import streamable_http_client
 from strands.tools.mcp import MCPClient
 
+# AWS MCP Server — unified AWS knowledge and operations:
+# - Search and read AWS documentation.
+# - Check regional service availability.
+# - Retrieve AWS skills and best practices.
+# - Execute AWS API operations subject to IAM permissions.
 AWS_MCP_URL = "https://aws-mcp.us-east-1.api.aws/mcp"
 
 # Restrict tool discovery to AWS documentation tools.
