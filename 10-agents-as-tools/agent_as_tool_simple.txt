@@ -1,0 +1,19 @@
+[SPECIALIST] Research agent invocation started delegation.
+[SPECIALIST] Stop reason: end_turn
+[SPECIALIST] Usage: {'inputTokens': 57, 'outputTokens': 181, 'totalTokens': 238}
+
+[ORCHESTRATOR] Final response:
+Here is a concise summary of the key features of Strands Agents, an open-source SDK for building AI agents:
+
+1. **Tool Calling**: Allows agents to invoke external tools or APIs to perform specific tasks, enhancing the agent's capabilities.
+2. **Lifecycle Hooks**: Provides hooks for various lifecycle events, enabling developers to inject custom logic at different stages of the agent's operation.
+3. **Streaming**: Supports streaming data processing, allowing agents to handle large data inputs in real-time.
+4. **Task Delegation**: Enables agents to delegate subtasks to other agents or components for distributed task execution and efficiency.
+
+These features collectively enhance the flexibility, efficiency, and capability of AI agents built using the Strands Agents SDK.
+
+
+[ORCHESTRATOR] Stop reason: end_turn
+[ORCHESTRATOR] Usage: {'inputTokens': 1305, 'outputTokens': 287, 'totalTokens': 1592}
+
+Process finished with exit code 0

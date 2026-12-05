@@ -1,0 +1,16 @@
+[SPECIALIST] Research agent invocation started delegation.
+
+[ORCHESTRATOR] Final response:
+<thinking> The research assistant tool encountered a token limit issue and was unable to fully summarize the reference material. However, it mentions that agents can delegate tasks to specialized agents and that the SDK supports tool calling, lifecycle hooks, and streaming. Given this partial information, I will create a concise summary using the available data.</thinking>
+
+Here is a concise summary based on the available information:
+
+Strands Agents is an open-source SDK for building AI agents that supports tool calling, lifecycle hooks, streaming, and allows agents to delegate tasks to specialized agents.
+
+If you need more detailed information, please let me know!
+
+
+[ORCHESTRATOR] Stop reason: end_turn
+[ORCHESTRATOR] Usage: {'inputTokens': 1162, 'outputTokens': 227, 'totalTokens': 1389}
+
+Process finished with exit code 0

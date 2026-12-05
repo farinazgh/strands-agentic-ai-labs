@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor User
+    participant Writer as Orchestrator Agent
+    participant LLM1 as Nova Micro
+    participant Tool as research_assistant
+    participant Researcher as Specialist Agent
+    participant LLM2 as Nova Micro
+
+    User->>Writer: Summarize Strands Agents features
+    Writer->>LLM1: Prompt + tool specification
+    LLM1-->>Writer: Select research_assistant
+    Writer->>Tool: Execute research tool
+
+    Tool->>Researcher: Instantiate specialist
+    Tool->>Researcher: Invoke with delegated query
+    Researcher->>LLM2: Specialist prompt + query
+    LLM2-->>Researcher: Research findings
+
+    Note over Researcher: stop_reason = end_turn
+    Note over Researcher: Usage = 238 tokens
+
+    Researcher-->>Tool: AgentResult
+    Tool-->>Writer: Findings as tool result
+    Writer->>LLM1: Context + specialist findings
+    LLM1-->>Writer: Synthesized response
+    Writer-->>User: Final summary
+
+    Note over Writer: stop_reason = end_turn
+    Note over Writer: Usage = 1592 tokens

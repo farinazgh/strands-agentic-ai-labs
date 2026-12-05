@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor User
+    participant Writer as Orchestrator Agent
+    participant LLM1 as Nova Micro
+    participant Tool as research_assistant
+    participant Researcher as Specialist Agent
+    participant LLM2 as Nova Micro
+
+    User->>Writer: Summarize reference material
+    Writer->>LLM1: Prompt + tool specification
+    LLM1-->>Writer: Select research_assistant
+    Writer->>Tool: Execute research tool
+    Tool->>Researcher: invoke_async with shared context
+
+    Note over Writer,Researcher: Shared invocation budget
+    Note over Researcher,LLM2: Specialist invocation fails to return normally
+
+    Researcher--xTool: Invocation failure
+    Tool-->>Writer: Tool error
+    Writer->>LLM1: Original context + tool error
+    LLM1-->>Writer: Generate fallback summary
+    Writer-->>User: Final response
+
+    Note over Writer: stop_reason = end_turn
+    Note over Writer: Reported usage = 1389 tokens
