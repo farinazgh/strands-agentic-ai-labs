@@ -13,7 +13,7 @@ Before any code, get the vocabulary right. These four concepts are distinct and 
 | **Callback** | The function you register to be invoked at that hook. |
 | **Interceptor / Observer** | The purpose your callback serves: a design pattern, not necessarily a separate framework type. |
 
-Hooks allow you to observe **or** modify agent behavior. Observation and intervention are two different uses of the same mechanism..
+Hooks allow you to observe **or** modify agent behavior. Observation and intervention are two different uses of the same mechanism.
 
 ## 2. The Strands lifecycle
 
