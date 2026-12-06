@@ -1,173 +1,427 @@
-# Lab 10 — Multi-Agent Systems: Agents as Tools
+# Lesson 10 — Multi-Agent Patterns: Agents as Tools
 
-## 1. Key Concepts
+## 1. Why multi-agent architecture?
 
-- Agents as Tools is a hierarchical multi-agent composition pattern.
-- An orchestrator delegates subtasks to specialized agents.
-- Specialists return their results to the orchestrator.
-- The orchestrator retains responsibility for the final response.
-- A specialist agent can be instantiated and invoked inside a @tool function.
-- From the orchestrator's perspective, the specialist is an ordinary tool.
+A single agent with one system prompt, one reasoning model, and one working context works well for focused tasks. It breaks down under enterprise scope — hundreds of tools, thousands of instructions, and unrelated responsibilities competing for the same context window.
 
-## 2. Multi-Agent Patterns
+The architectural response is the same one software engineering arrived at decades ago: separation of concerns and specialization.
 
-```text
-Pattern         | Control mechanism
-----------------|----------------------------
-Agents as Tools | Hierarchical delegation
-Graph           | Explicit workflow topology
-Swarm           | Dynamic agent handoff
+```mermaid
+graph TD
+    subgraph Monolithic["Monolithic agent"]
+        MA[Single agent\nOne context · One model]
+        MA --> T1[Infrastructure tools]
+        MA --> T2[Security tools]
+        MA --> T3[Finance tools]
+        MA --> T4[Support tools]
+        MA --> T5[Analytics tools]
+    end
+
+    subgraph Multi["Multi-agent architecture"]
+        ORC[Orchestrator\nDelegation and coordination]
+        ORC --> SA1[Infrastructure\nspecialist]
+        ORC --> SA2[Security\nspecialist]
+        ORC --> SA3[Finance\nspecialist]
+        ORC --> SA4[Support\nspecialist]
+    end
+
+    style MA fill:#e63946,color:#fff
+    style ORC fill:#4a90d9,color:#fff
+    style SA1 fill:#2d6a4f,color:#fff
+    style SA2 fill:#2d6a4f,color:#fff
+    style SA3 fill:#2d6a4f,color:#fff
+    style SA4 fill:#2d6a4f,color:#fff
 ```
 
-- Delegation: execute a subtask and return the result.
-- Handoff: transfer responsibility for continuing execution.
-- Graph: execute agents according to defined workflow dependencies.
+The motivation mirrors the transition from monolithic applications to microservices: specialization, modularity, isolation, and composability. Multiple agents do not necessarily imply multiple independently deployed services, but the architectural reasoning is identical.
 
-## 3. agent_as_tool.py
+## 2. Three multi-agent patterns
 
-- Asynchronous specialist invocation using invoke_async().
-- ToolContext provides access to invocation context.
-- invocation_context is forwarded to the specialist.
-- Intended to share execution-budget information across nested agents.
-- SequentialToolExecutor prevents parallel tool execution.
-- Both agents use Nova Micro.
+```mermaid
+graph LR
+    subgraph P1["Chapter 10 — Agents as Tools"]
+        HS[Hub-and-spoke\nOrchestrator delegates\nand retains control]
+    end
 
-### Observed Execution
+    subgraph P2["Chapter 11 — Graph"]
+        GR[Explicit workflow\nAgents execute along\ndefined dependencies]
+    end
+
+    subgraph P3["Chapter 12 — Swarm"]
+        SW[Dynamic handoffs\nAgents transfer\nresponsibility dynamically]
+    end
+
+    style HS fill:#4a90d9,color:#fff
+    style GR fill:#6c757d,color:#fff
+    style SW fill:#6c757d,color:#fff
+```
+
+The fundamental question across all three patterns is: who controls the execution flow?
+
+- Agents as Tools — the orchestrator decides.
+- Graph — the workflow structure governs.
+- Swarm — agents hand off dynamically.
+
+## 3. What does Agents as Tools mean?
+
+From the orchestrator's perspective, a specialist agent is simply another callable tool. The internal implementation is fully encapsulated.
+
+```text
+Tool type     | What executes behind it
+--------------|------------------------
+Custom tool   | Python function
+MCP tool      | MCP server capability
+Agent as tool | Another full agent loop
+```
+
+The defining characteristic is request/response delegation: control returns to the orchestrator after the specialist completes its work. This is not a transfer of overall responsibility — it is encapsulation, abstraction, and composition applied to intelligent components.
 
 ```mermaid
 sequenceDiagram
-    actor User
-    participant Writer
-    participant Tool as research_assistant
-    participant Researcher
+    participant User
+    participant Orchestrator
+    participant Specialist
+    participant Tools as Specialist tools
 
-    User->>Writer: Summarize reference material
-    Writer->>Tool: Delegate research
-    Tool->>Researcher: invoke_async with shared context
-    Researcher--xTool: Invocation failure
-    Tool-->>Writer: Tool error
-    Writer-->>User: Fallback summary
-
-    Note over Writer: end_turn
-    Note over Writer: 1389 reported tokens
+    User->>Orchestrator: Task request
+    Orchestrator->>Orchestrator: Reason and select specialist
+    Orchestrator->>Specialist: Delegated sub-task
+    loop Specialist agent loop
+        Specialist->>Tools: Tool calls
+        Tools-->>Specialist: Results
+        Specialist->>Specialist: Reason over results
+    end
+    Specialist-->>Orchestrator: Focused conclusion
+    Orchestrator->>Orchestrator: Synthesize and reason
+    Orchestrator-->>User: Final response
 ```
 
-### Findings
+No fundamentally new tool invocation mechanism is required. The parent agent selects the specialist through the same tool-selection mechanism introduced in Chapter 1.
 
-- Specialist invocation started but did not return normally.
-- Specialist execution metrics were not printed.
-- The orchestrator recovered and generated a fallback response.
-- The orchestrator returned end_turn despite the apparent specialist failure.
-- The exact underlying exception was not established.
-- Shared-budget enforcement remains unverified.
+## 4. Two implementation approaches
 
-## 4. agent_as_tool_simple.py
+### Method 1 — Direct agent composition
 
-- Synchronous specialist invocation.
-- Independent invocation contexts and budgets.
-- One specialist invocation allowed through a programmatic counter.
-- Specialist has no additional tools.
-- No external web research.
-- Separate execution metrics for each agent.
-- Both agents completed successfully.
+Strands automatically wraps the specialist agent as a callable tool when it is passed directly into the tools list.
 
-### Observed Execution
+```python
+researcher = Agent(
+    name="researcher",
+    system_prompt="You are a research specialist.",
+    tools=[web_fetch],
+)
+
+writer = Agent(
+    name="writer",
+    system_prompt="You are a technical writer.",
+    tools=[researcher],   # Strands wraps the agent automatically
+)
+```
+
+### Method 2 — Explicit @tool wrapper
+
+The specialist is instantiated inside a decorated function, giving full control over initialization, parameters, output formatting, exception handling, execution limits, and model selection. A fresh agent instance is created on every call, which guarantees a clean conversation history per delegation.
+
+```python
+@tool
+def research_assistant(
+    query: str,
+    depth: str = "normal",
+) -> str:
+    """Research a topic and return sourced findings.
+
+    Args:
+        query: The research question to investigate.
+        depth: Desired research depth — normal or deep.
+    """
+    research_agent = Agent(
+        model=specialist_model,
+        system_prompt=f"You are a research specialist. Depth: {depth}.",
+        tools=[web_fetch],
+        callback_handler=None,   # Silent execution
+    )
+    return str(research_agent(query))
+
+writer = Agent(
+    model=orchestrator_model,
+    system_prompt="You are a technical writer.",
+    tools=[research_assistant],
+)
+```
+
+A third intermediate option, agent.as_tool(), is available in the latest SDK for customizing the exposed tool without writing a full wrapper.
 
 ```mermaid
-sequenceDiagram
-    actor User
-    participant Writer
-    participant Tool as research_assistant
-    participant Researcher
+graph TD
+    subgraph M1["Method 1 — Direct composition"]
+        D1[Less boilerplate]
+        D2[SDK-managed adapter]
+        D3[Standard input parameters]
+        D4[Simple delegation]
+    end
 
-    User->>Writer: Request summary
-    Writer->>Tool: Delegate research
-    Tool->>Researcher: Invoke specialist
-    Researcher-->>Tool: AgentResult
-    Tool-->>Writer: Specialist findings
-    Writer-->>User: Synthesized response
+    subgraph M2["Method 2 — @tool wrapper"]
+        W1[More customization]
+        W2[Developer-managed adapter]
+        W3[Custom input parameters]
+        W4[Custom invocation logic]
+        W5[Explicit exception handling]
+        W6[Fresh context per call]
+    end
 
-    Note over Researcher: end_turn
-    Note over Researcher: 238 tokens
-    Note over Writer: end_turn
-    Note over Writer: 1592 tokens
+    subgraph M3["Method 3 — agent.as_tool()"]
+        A1[Intermediate option]
+        A2[Customizable without\nfull wrapper boilerplate]
+    end
+
+    style M1 fill:#4a90d9,color:#fff
+    style M2 fill:#2d6a4f,color:#fff
+    style M3 fill:#6c757d,color:#fff
 ```
 
-## 5. Experimental Results
+## 5. The docstring is semantic routing logic
+
+The same principle that makes MCP tool descriptions important applies here. The orchestrator uses tool descriptions and its own reasoning to determine which specialist to invoke — no explicit routing logic is required.
+
+```python
+tools=[
+    security_assistant,
+    networking_assistant,
+    database_assistant,
+]
+```
+
+Given the query "Why can't my Kubernetes pod connect to PostgreSQL?", the model reasons over the tool descriptions and may invoke both networking_assistant and database_assistant.
+
+```mermaid
+flowchart TD
+    Q["Why can't my Kubernetes pod\nconnect to PostgreSQL?"]
+
+    Q --> ORC[Orchestrator\nreasons over tool descriptions]
+
+    ORC -->|Network layer concern| NA[networking_assistant]
+    ORC -->|Database layer concern| DA[database_assistant]
+
+    NA --> R1[Network findings]
+    DA --> R2[Database findings]
+
+    R1 --> SYN[Orchestrator synthesizes]
+    R2 --> SYN
+
+    SYN --> ANS[Final response to user]
+
+    style ORC fill:#4a90d9,color:#fff
+    style NA fill:#2d6a4f,color:#fff
+    style DA fill:#2d6a4f,color:#fff
+    style SYN fill:#4a90d9,color:#fff
+```
+
+Tool descriptions guide the routing decision — they do not guarantee it. This is intelligent orchestration, not deterministic orchestration.
+
+## 6. Context isolation
+
+This is the most important architectural benefit of the pattern, and it maps directly to the four pillars of context engineering from Chapter 8.
+
+```mermaid
+graph TD
+    subgraph OC["Orchestrator context\n~500 tokens"]
+        OR1[User request]
+        OR2[Delegated query]
+        OR3[Specialist conclusion]
+    end
+
+    subgraph SC["Specialist context\n~20,000 tokens"]
+        SP1[API responses]
+        SP2[Raw documents]
+        SP3[Intermediate tool results]
+        SP4[Reasoning steps]
+    end
+
+    OR2 -->|Delegation| SC
+    SC -->|Focused conclusion only| OR3
+
+    style OC fill:#4a90d9,color:#fff
+    style SC fill:#2d6a4f,color:#fff
+```
+
+The specialist processes thousands of tokens of noisy intermediate data and returns a small, meaningful conclusion. The orchestrator's context stays clean.
+
+This gives us:
+
+- Independent system prompts and tools per agent.
+- Independent model configuration per role.
+- More focused reasoning at each level.
+
+One important security distinction: separate logical contexts are not automatically separate security boundaries. Agents running in the same process may still share resources, credentials, or application state. Context isolation is a reasoning benefit, not a security guarantee.
+
+## 7. Model heterogeneity
+
+Different agents can use different foundation models, selected for their role in the system.
+
+```mermaid
+graph TD
+    subgraph Roles["Model selection by role"]
+        O[Orchestrator\nPlanning and complex reasoning\n→ Capable, higher cost]
+        S[Specialist\nDomain-specific capabilities\n→ Matched to task]
+        SU[Summarizer\nText compression\n→ Low cost]
+        E[Evaluator\nQuality and policy assessment\n→ Matched to judgment task]
+    end
+
+    style O fill:#4a90d9,color:#fff
+    style S fill:#2d6a4f,color:#fff
+    style SU fill:#6c757d,color:#fff
+    style E fill:#6c757d,color:#fff
+```
+
+This is a design option, not a universal rule. Sometimes the specialist performs the most demanding reasoning and warrants the stronger model. For educational labs, Nova Micro is appropriate for both roles.
+
+## 8. Silent sub-agents and callbacks
+
+Setting callback_handler=None on a specialist suppresses its intermediate output from reaching the user. The orchestrator provides the user-facing response; the specialist executes silently.
+
+Silent execution does not mean unobservable execution. Individual agents can still be instrumented with traces, logs, and metrics — which becomes particularly relevant when integrating OpenTelemetry with AgentCore Runtime.
+
+## 9. Nested execution and cost risk
+
+```mermaid
+flowchart TD
+    U[User request] --> OL[Orchestrator\nagent loop]
+    OL --> SL[Specialist\nagent loop]
+    SL --> WF[web_fetch]
+    WF -->|May trigger| AL[Additional\nLLM calls]
+
+    OL -->|Unbounded?| COST1[Orchestrator cost]
+    SL -->|Unbounded?| COST2[Specialist cost]
+    AL -->|Unbounded?| COST3[Nested cost]
+
+    style COST1 fill:#e63946,color:#fff
+    style COST2 fill:#e63946,color:#fff
+    style COST3 fill:#e63946,color:#fff
+```
+
+Limiting only the orchestrator does not automatically constrain its specialists. Each nested loop must carry its own explicit execution budget. The supplied sample code uses expensive model identifiers, unrestricted web fetching, and no shared execution budget — it requires revision before use.
+
+Recommended lab structure:
 
 ```text
-Metric                  | Shared budget | Independent
-------------------------|---------------|-------------
-Specialist completed    | Not confirmed | Yes
-Orchestrator completed  | Yes           | Yes
-Specialist tokens       | Unknown       | 238
-Orchestrator tokens     | 1389          | 1592
-Combined reported usage | Unknown       | 1830*
+Lab  | Objective
+-----|--------------------------------------------------------------------
+10.1 | Direct agent composition with local tools
+10.2 | Custom @tool wrapper with isolated context and controlled execution
 ```
 
-* Combined usage assumes independently reported, non-overlapping
-  agent metrics.
+Both labs should use predictable local tools, inexpensive models, and limits covering both parent and child agents.
 
-## 6. Context Isolation
+## 10. The Brunnsparken scenario revisited
 
-- Each specialist has its own system prompt.
-- Each specialist has its own conversation context.
-- Specialists receive delegated queries rather than automatically
-  inheriting the orchestrator's entire conversation history.
-- Specialist results enter the orchestrator's context as tool results.
-- Context isolation does not automatically provide security isolation.
+```mermaid
+graph TD
+    TO[Travel orchestrator\nUnderstand and delegate]
 
-## 7. Observability
+    TO --> LA[Location agent\nNearby restaurants]
+    TO --> FA[Food agent\nVegetarian options]
+    TO --> BA[Booking agent\nAvailability]
 
-- Distinguish tool invocation from agent instantiation.
-- Distinguish agent instantiation from agent invocation.
-- Inspect stop_reason and token consumption for each agent.
-- Monitor specialist failures independently of orchestrator outcomes.
-- A successful orchestrator response does not imply successful delegation.
-- CloudWatch invocation logging can verify the actual inference sequence.
+    LA --> GW[MCP / AgentCore Gateway]
+    FA --> GW
+    BA --> GW
 
-## 8. Cost Management
+    GW --> API1[Maps API]
+    GW --> API2[Menus API]
+    GW --> API3[Reservations API]
 
-- Multi-agent delegation introduces nested inference calls.
-- Use inexpensive models for educational experiments.
-- Limit specialist invocation counts.
-- Limit output tokens per inference.
-- Avoid open-ended research and unnecessary external tools.
-- Distinguish local execution budgets from shared execution budgets.
-- Validate budget enforcement experimentally.
-- Token limits are not necessarily absolute billing ceilings.
+    style TO fill:#4a90d9,color:#fff
+    style LA fill:#2d6a4f,color:#fff
+    style FA fill:#2d6a4f,color:#fff
+    style BA fill:#2d6a4f,color:#fff
+    style GW fill:#6c757d,color:#fff
+```
 
-## 9. Architectural Lessons Learned
+The distinction between an agent and an ordinary tool: a tool performs an operation; a specialist agent can reason about how to perform an entire delegated task.
 
-- Multi-agent systems introduce additional failure boundaries.
-- An orchestrator may recover from specialist failure.
-- Recovery must not be confused with successful task execution.
-- Context isolation can reduce specialist input requirements.
-- Delegation adds inference latency and token consumption.
-- Specialization must justify its additional operational complexity.
-- Establish a working baseline before introducing advanced controls.
-- Avoid premature abstraction and unnecessary orchestration.
+## 11. Deployment architectures with Amazon Bedrock AgentCore
 
-## 10. Traditional Software Engineering Parallels
+```mermaid
+graph TD
+    subgraph A["Option A — Local composition"]
+        RT[AgentCore Runtime]
+        RT --> SO[Strands Orchestrator]
+        SO --> SPA[Specialist A]
+        SO --> SPB[Specialist B]
+        SO --> SPC[Specialist C]
+    end
+
+    subgraph B["Option B — Distributed composition"]
+        RTO[AgentCore Runtime\nOrchestrator]
+        RTO -->|Network invocation| RTA[Runtime A\nSpecialist A]
+        RTO -->|Network invocation| RTB[Runtime B\nSpecialist B]
+        RTO -->|Network invocation| RTC[Runtime C\nSpecialist C]
+    end
+
+    style RT fill:#4a90d9,color:#fff
+    style SO fill:#4a90d9,color:#fff
+    style RTO fill:#4a90d9,color:#fff
+    style SPA fill:#2d6a4f,color:#fff
+    style SPB fill:#2d6a4f,color:#fff
+    style SPC fill:#2d6a4f,color:#fff
+    style RTA fill:#2d6a4f,color:#fff
+    style RTB fill:#2d6a4f,color:#fff
+    style RTC fill:#2d6a4f,color:#fff
+```
+
+In Option B, specialists can be independently deployed and operated. AgentCore Runtime supports HTTP, MCP, and A2A protocols for distributed integration. Gateway can also expose Runtime agents as callable targets.
+
+Protocol and infrastructure distinctions:
 
 ```text
-Agentic AI            | Traditional software engineering
-----------------------|-----------------------------------
-Orchestrator          | Coordinator / supervisor
-Specialist agent      | Specialized component
-Agent as tool         | Encapsulated service invocation
-Delegation            | Caller-callee relationship
-Tool result           | Return value
-Context isolation     | Execution context boundary
-Specialist failure    | Downstream dependency failure
-Fallback response     | Graceful degradation
+Concept         | Responsibility
+----------------|--------------------------------------
+Agents as Tools | Delegation architecture pattern
+MCP             | Tool integration protocol
+A2A             | Agent-to-agent communication protocol
+Runtime         | Managed execution environment
+Gateway         | Managed capability access layer
 ```
 
-## 11. Lab Status
+A2A is not mandatory for multi-agent systems. The instructor's entire example uses local Python composition without any agent-to-agent network protocol.
 
-- Agents as Tools pattern: understood and demonstrated.
-- Independent specialist execution: successfully tested.
-- Shared-budget implementation: requires further investigation.
-- Exact inference count: CloudWatch verification deferred.
-- Direct agent registration in the tools list: hands-on deferred.
-- Models: Amazon Nova Micro.
+## 12. Complete architectural vocabulary
+
+```mermaid
+graph TD
+    subgraph Reasoning["Reasoning layer"]
+        AG[Agent\nAutonomous reasoning unit]
+        OR[Orchestrator\nDelegation and coordination]
+        SP[Specialist\nFocused domain reasoning]
+    end
+
+    subgraph Pattern["Pattern layer"]
+        AT[Agents as Tools\nRequest/response delegation]
+    end
+
+    subgraph Context["Context layer"]
+        CI[Context isolation\nSeparation of working context]
+        MH[Model heterogeneity\nModel selection per role]
+    end
+
+    OR -->|delegates via| AT
+    AT -->|invokes| SP
+    SP -->|returns conclusion to| OR
+    CI -->|enables| OR
+    MH -->|configures| OR
+    MH -->|configures| SP
+
+    style OR fill:#4a90d9,color:#fff
+    style SP fill:#2d6a4f,color:#fff
+    style AT fill:#6c757d,color:#fff
+```
+
+## 13. Chapter takeaway
+
+The Agents as Tools pattern is request/response delegation. The orchestrator retains control throughout. Specialists are encapsulated reasoning units that process a delegated task and return a focused result.
+
+The two properties that make this architecturally valuable are context isolation — the orchestrator never accumulates the specialist's working noise — and composability — any agent can be wrapped as a tool and composed into a larger system without modifying its internals.
+
+Course progress: 10 of 14 chapters — 71% complete.
+
+Next: Chapter 11 — Graph Workflows. Expect strong parallels with AWS Step Functions.
