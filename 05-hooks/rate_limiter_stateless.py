@@ -1,9 +1,11 @@
-"""Limit tool execution using agent lifecycle hooks.
-Every time the agent receives a new user request, the counter is reset to zero.
-Every time the agent attempts to call the weather tool, the counter increases by one.
-The first three calls are allowed.
-From the fourth call onward, execution is blocked, and the agent receives a message telling it not to call that tool again.
-When the user submits a new request, the counter resets.
+"""Interactive weather agent with tool execution limits.
+
+The first three calls to each tool are allowed per agent invocation.
+Subsequent calls are blocked by the tool execution limiter.
+Counters reset before each new invocation.
+
+Conversation history is checkpointed before each invocation
+and restored if any tool exceeds its execution budget.
 """
 
 import urllib.request
@@ -12,10 +14,8 @@ import json
 
 from strands import Agent, tool
 from strands.models import BedrockModel
-from strands.hooks import (
-    BeforeInvocationEvent,
-    BeforeToolCallEvent,
-)
+
+from tool_call_limiter import ToolCallLimiter
 
 # ---------------------------------------------------------
 # 1. MODEL CONFIGURATION
@@ -41,6 +41,7 @@ def get_weather(city: str) -> str:
     # URL-encode the city name and request JSON output.
     url = f"https://wttr.in/{urllib.parse.quote(city)}?format=j1"
     print(f"Fetching weather data from: {url}")
+
     req = urllib.request.Request(
         url,
         headers={"User-Agent": "strands-agent"},
@@ -48,6 +49,7 @@ def get_weather(city: str) -> str:
 
     # Execute the HTTP request and deserialize the JSON response.
     print(f"Executing request: {url}")
+
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read())
 
@@ -62,52 +64,21 @@ def get_weather(city: str) -> str:
 
 
 # ---------------------------------------------------------
-# 3. TOOL EXECUTION HOOKS
-# ---------------------------------------------------------
-
-def register_tool_limit(agent: Agent, max_calls: int = 3) -> None:
-    """Register hooks enforcing a per-tool budget per agent invocation."""
-
-    # Private state shared between the two callbacks.
-    counts: dict[str, int] = {}
-    print(f"Registering tool-call limiter: max {max_calls} calls per invocation.")
-
-    def reset(event: BeforeInvocationEvent) -> None:
-        """Reset tool counters before each agent invocation."""
-        counts.clear()
-        print("Resetting tool call counts for new invocation.")
-
-    def check(event: BeforeToolCallEvent) -> None:
-        """Cancel tool execution when its budget is exhausted."""
-        print(f"Checking tool call: {event.tool_use['name']}")
-        name = event.tool_use["name"]
-        counts[name] = counts.get(name, 0) + 1
-
-        if counts[name] > max_calls:
-            event.cancel_tool = (
-                f"'{name}' hit the {max_calls}-call limit. "
-                "Do NOT call this tool again."
-            )
-
-    # Register callbacks directly with the agent's hook registry.
-    agent.hooks.add_callback(BeforeInvocationEvent, reset)
-    agent.hooks.add_callback(BeforeToolCallEvent, check)
-
-
-# ---------------------------------------------------------
-# 4. MAIN FUNCTION
+# 3. MAIN FUNCTION
 # ---------------------------------------------------------
 
 
 def main() -> None:
-    """Run an interactive weather agent with tool execution limits."""
+    """Run a weather agent with tool execution limits and rollback."""
 
     agent = Agent(
         model=model,
         tools=[get_weather],
     )
 
-    register_tool_limit(agent, max_calls=3)
+    # Attach the reusable tool execution policy to the agent.
+    limiter = ToolCallLimiter(max_calls=3)
+    limiter.register(agent)
 
     print("Weather Agent with tool-call limiter (type 'quit' to exit)")
     print("-" * 50)
@@ -124,10 +95,15 @@ def main() -> None:
 
         print()
 
-        # Clear conversation history before each invocation.
-        agent.messages.clear()
+        # Checkpoint conversation history before invocation.
+        previous_messages = agent.messages.copy()
 
         agent(user_input)
+
+        # Roll back conversation history if the budget was exceeded.
+        if limiter.budget_exceeded():
+            agent.messages[:] = previous_messages
+            print("\nConversation history restored to checkpoint.")
 
 
 if __name__ == "__main__":

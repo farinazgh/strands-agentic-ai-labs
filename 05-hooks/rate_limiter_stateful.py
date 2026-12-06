@@ -63,9 +63,12 @@ def get_weather(city: str) -> str:
         f"humidity {current['humidity']}%, "
         f"wind {current['windspeedMiles']} mph"
     )
+
+
 # ---------------------------------------------------------
 # 3. TOOL EXECUTION HOOKS
 # ---------------------------------------------------------
+
 
 def register_tool_limit(agent: Agent, max_calls: int = 3) -> Callable[[], bool]:
     """Register tool-budget hooks and return a budget status checker."""
