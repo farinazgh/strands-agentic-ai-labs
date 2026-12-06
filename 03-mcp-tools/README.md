@@ -96,7 +96,8 @@ graph TD
 ```
 
 The analogy: stdio is invoking a local process. Streamable HTTP is consuming a network service. The lesson also covers connecting multiple MCP servers to a single agent simultaneously — each server contributes its own set of tool definitions to the model's context.
-**stdio and Streamable HTTP are transport mechanisms between the MCP client and the MCP server.** They are independent of the LLM, the agent framework (Strands, LangChain, etc.), and the host's internal architecture. If you want to expose MCP tools, resources, and prompts through a local subprocess, you typically use **stdio**. If you want to expose them as a network-accessible service, potentially shared by multiple clients, you use **Streamable HTTP**. One small nuance: HTTP can also be used locally via localhost. The MCP client must support the chosen transport, but the model itself neither knows nor cares how the MCP server is connected. The MCP protocol and its capabilities remain the same.
+**stdio and Streamable HTTP are transport mechanisms between the MCP client and the MCP server.** 
+They are independent of the LLM, the agent framework (Strands, LangChain, etc.), and the host's internal architecture. If you want to expose MCP tools, resources, and prompts through a local subprocess, you typically use **stdio**. If you want to expose them as a network-accessible service, potentially shared by multiple clients, you use **Streamable HTTP**. One small nuance: HTTP can also be used locally via localhost. The MCP client must support the chosen transport, but the model itself neither knows nor cares how the MCP server is connected. The MCP protocol and its capabilities remain the same.
 ---
 
 ## 3. Mixing tool sources
