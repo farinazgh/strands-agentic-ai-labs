@@ -193,5 +193,3 @@ Strands provides composable components for building this harness — tools, hook
 | Harness engineering        | The discipline of designing the runtime system that executes, constrains, and observes the agent                                       |
 | Model-driven orchestration | An approach in which the model selects actions dynamically rather than following an explicitly programmed execution path               |
 ```
-
-**Course progress: 1 of 14 chapters — 7% complete.**
