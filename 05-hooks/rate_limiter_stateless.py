@@ -1,11 +1,8 @@
-"""Interactive weather agent with tool execution limits.
+"""Stateless weather agent with tool execution limits.
 
-The first three calls to each tool are allowed per agent invocation.
-Subsequent calls are blocked by the tool execution limiter.
-Counters reset before each new invocation.
-
-Conversation history is checkpointed before each invocation
-and restored if any tool exceeds its execution budget.
+Tool counters reset before each invocation.
+The first three calls to each tool are allowed.
+Conversation history is cleared before each invocation.
 """
 
 import urllib.request
@@ -69,18 +66,18 @@ def get_weather(city: str) -> str:
 
 
 def main() -> None:
-    """Run a weather agent with tool execution limits and rollback."""
+    """Run a stateless weather agent with tool execution limits."""
 
     agent = Agent(
         model=model,
         tools=[get_weather],
     )
 
-    # Attach the reusable tool execution policy to the agent.
+    # Attach the reusable tool execution policy.
     limiter = ToolCallLimiter(max_calls=3)
     limiter.register(agent)
 
-    print("Weather Agent with tool-call limiter (type 'quit' to exit)")
+    print("Stateless Weather Agent (type 'quit' to exit)")
     print("-" * 50)
 
     while True:
@@ -95,15 +92,10 @@ def main() -> None:
 
         print()
 
-        # Checkpoint conversation history before invocation.
-        previous_messages = agent.messages.copy()
+        # Clear conversation history before each invocation.
+        agent.messages.clear()
 
         agent(user_input)
-
-        # Roll back conversation history if the budget was exceeded.
-        if limiter.budget_exceeded():
-            agent.messages[:] = previous_messages
-            print("\nConversation history restored to checkpoint.")
 
 
 if __name__ == "__main__":

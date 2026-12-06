@@ -1,23 +1,19 @@
-"""Limit tool execution using agent lifecycle hooks.
-Every time the agent receives a new user request, the counter is reset to zero.
-Every time the agent attempts to call the weather tool, the counter increases by one.
-The first three calls are allowed.
-From the fourth call onward, execution is blocked, and the agent receives a message telling it not to call that tool again.
-When the user submits a new request, the counter resets.
+"""Stateful weather agent with tool execution limits.
+
+Tool counters reset before each invocation.
+The first three calls to each tool are allowed.
+Conversation history is preserved across invocations.
+Conversation history is restored if the tool budget is exceeded.
 """
 
 import urllib.request
 import urllib.parse
 import json
 
-from typing import Callable
-
 from strands import Agent, tool
 from strands.models import BedrockModel
-from strands.hooks import (
-    BeforeInvocationEvent,
-    BeforeToolCallEvent,
-)
+
+from tool_call_limiter import ToolCallLimiter
 
 # ---------------------------------------------------------
 # 1. MODEL CONFIGURATION
@@ -66,66 +62,23 @@ def get_weather(city: str) -> str:
 
 
 # ---------------------------------------------------------
-# 3. TOOL EXECUTION HOOKS
-# ---------------------------------------------------------
-
-
-def register_tool_limit(agent: Agent, max_calls: int = 3) -> Callable[[], bool]:
-    """Register tool-budget hooks and return a budget status checker."""
-
-    # Private state shared between the callbacks.
-    counts: dict[str, int] = {}
-
-    print(f"Registering tool-call limiter: max {max_calls} calls per invocation.")
-
-    def reset(event: BeforeInvocationEvent) -> None:
-        """Reset tool counters before each agent invocation."""
-
-        counts.clear()
-        print("Resetting tool call counts for new invocation.")
-
-    def check(event: BeforeToolCallEvent) -> None:
-        """Cancel tool execution when its budget is exhausted."""
-
-        print(f"Checking tool call: {event.tool_use['name']}")
-
-        name = event.tool_use["name"]
-        counts[name] = counts.get(name, 0) + 1
-
-        if counts[name] > max_calls:
-            event.cancel_tool = (
-                f"'{name}' hit the {max_calls}-call limit. "
-                "Do NOT call this tool again."
-            )
-
-    def budget_exceeded() -> bool:
-        """Check whether any tool exceeded its execution budget."""
-
-        return any(count > max_calls for count in counts.values())
-
-    # Register callbacks directly with the agent's hook registry.
-    agent.hooks.add_callback(BeforeInvocationEvent, reset)
-    agent.hooks.add_callback(BeforeToolCallEvent, check)
-
-    return budget_exceeded
-
-
-# ---------------------------------------------------------
-# 4. MAIN FUNCTION
+# 3. MAIN FUNCTION
 # ---------------------------------------------------------
 
 
 def main() -> None:
-    """Run an interactive weather agent with tool execution limits."""
+    """Run a stateful weather agent with tool limits and rollback."""
 
     agent = Agent(
         model=model,
         tools=[get_weather],
     )
 
-    budget_exceeded = register_tool_limit(agent, max_calls=3)
+    # Attach the reusable tool execution policy.
+    limiter = ToolCallLimiter(max_calls=3)
+    limiter.register(agent)
 
-    print("Weather Agent with tool-call limiter (type 'quit' to exit)")
+    print("Stateful Weather Agent (type 'quit' to exit)")
     print("-" * 50)
 
     while True:
@@ -145,8 +98,8 @@ def main() -> None:
 
         agent(user_input)
 
-        # Roll back conversation history if the budget was exceeded.
-        if budget_exceeded():
+        # Restore conversation history if the budget was exceeded.
+        if limiter.budget_exceeded():
             agent.messages[:] = previous_messages
             print("\nConversation history restored to checkpoint.")
 
