@@ -391,7 +391,3 @@ Conditional edge | Runtime branching within a predefined graph structure
 Bounded autonomy | Intelligent processing operating inside structured orchestration
 Context passing  | Labeled upstream outputs flowing to dependent downstream nodes
 ```
-
-**Course progress: 11 of 14 chapters — 79% complete.**
-
-Next: Chapter 12 — Swarm, where agents dynamically hand off responsibility to one another.
