@@ -1,0 +1,17 @@
+graph TD
+    T[Topic and reference material] --> R[1. Summarizer]
+
+    R -->|English summary| F[2. French translator]
+    R -->|English summary| S[3. Swedish translator]
+    R -->|English summary| W[4. Report writer]
+
+    F -->|French translation| W
+    S -->|Swedish translation| W
+
+    W --> O[Multilingual report]
+
+    style R fill:#4a90d9,color:#fff
+    style F fill:#2d6a4f,color:#fff
+    style S fill:#2d6a4f,color:#fff
+    style W fill:#4a90d9,color:#fff
+    style O fill:#6c757d,color:#fff

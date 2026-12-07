@@ -30,31 +30,31 @@ Each agent can maintain its own conversation context.
 # 3. SPECIALIZED AGENTS
 # ---------------------------------------------------------
 
-researcher_agent = Agent(
-    name="researcher_agent",
-    model=model,
-    system_prompt="Extract key facts from the supplied reference material.",
-    callback_handler=None,
-)
-
-analyst_agent = Agent(
-    name="analyst_agent",
-    model=model,
-    system_prompt="Identify the implications of the research findings.",
-    callback_handler=None,
-)
-
 summarizer_agent = Agent(
     name="summarizer_agent",
     model=model,
-    system_prompt="Summarize the research findings in three bullet points.",
+    system_prompt="Summarize the most important facts in the provided material in one English sentence. Return only the summary.",
+    callback_handler=None,
+)
+
+french_translator_agent = Agent(
+    name="french_translator_agent",
+    model=model,
+    system_prompt="Translate the provided English sentence into French. Return only the translation.",
+    callback_handler=None,
+)
+
+swedish_translator_agent = Agent(
+    name="swedish_translator_agent",
+    model=model,
+    system_prompt="Translate the provided English sentence into Swedish. Return only the translation.",
     callback_handler=None,
 )
 
 report_writer_agent = Agent(
     name="report_writer_agent",
     model=model,
-    system_prompt="Synthesize the analysis and summary into a concise report.",
+    system_prompt="Combine the three provided sentences into exactly three lines: English first, French second and Swedish third. Do not modify the sentences or add explanations.",
     callback_handler=None,
 )
 
@@ -65,7 +65,9 @@ report_writer_agent = Agent(
 
 
 def sequential_orchestrator(topic: str) -> str:
-    """Orchestrates specialized agents sequentially and returns a synthesized report."""
+    """Executes specialized agents sequentially and returns a multilingual report."""
+
+    print(f"\n[WORKFLOW] Starting sequential workflow for: {topic}")
 
     task = f"""
     Topic: {topic}
@@ -74,34 +76,41 @@ def sequential_orchestrator(topic: str) -> str:
     {REFERENCE_MATERIAL}
     """
 
-    # Step 1: Extract research findings.
-    research_results = researcher_agent.__call__(
+    # Step 1: Produce an English summary.
+    english_summary = summarizer_agent.__call__(
         task,
         limits={"turns": 1},
     )
+    print("\n[WORKFLOW] English summary:")
+    print(english_summary)
 
-    # Step 2: Analyze research findings.
-    analysis = analyst_agent.__call__(
-        task,
+    # Step 2: Translate the English summary into French.
+    french_translation = french_translator_agent.__call__(
+        str(english_summary),
         limits={"turns": 1},
     )
-    # Step 3: Summarize the same research findings independently.
-    summary = summarizer_agent.__call__(
-        f"{task}\nResearch findings:\n{research_results}",
+    print("\n[WORKFLOW] French translation:")
+    print(french_translation)
+
+    # Step 3: Independently translate the English summary into Swedish.
+    swedish_translation = swedish_translator_agent.__call__(
+        str(english_summary),
         limits={"turns": 1},
     )
+    print("\n[WORKFLOW] Swedish translation:")
+    print(swedish_translation)
 
-    # Step 4: Combine both upstream results.
+    # Step 4: Combine all three language versions.
     final_report = report_writer_agent.__call__(
-        f"{task}\nAnalysis:\n{analysis}\nSummary:\n{summary}",
+        f"English:\n{english_summary}\nFrench:\n{french_translation}\nSwedish:\n{swedish_translation}",
         limits={"turns": 1},
     )
 
     # Inspect execution metrics for each participating agent.
     for agent_name, result in [
-        ("RESEARCHER", research_results),
-        ("ANALYST", analysis),
-        ("SUMMARIZER", summary),
+        ("RESEARCHER", english_summary),
+        ("FRENCH_TRANSLATOR", french_translation),
+        ("SWEDISH_TRANSLATOR", swedish_translation),
         ("REPORT_WRITER", final_report),
     ]:
         print(f"\n[{agent_name}] Stop reason: {result.stop_reason}")
@@ -118,7 +127,7 @@ def sequential_orchestrator(topic: str) -> str:
 def main() -> None:
     result = sequential_orchestrator("AI agent deployment in production")
 
-    print("\n[WORKFLOW] Final report:")
+    print("\n[WORKFLOW] Final multilingual report:")
     print(result)
 
 
