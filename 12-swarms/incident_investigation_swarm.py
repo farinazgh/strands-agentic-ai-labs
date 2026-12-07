@@ -149,7 +149,7 @@ def check_infrastructure_status(component: str = "all") -> str:
 # ---------------------------------------------------------
 # 4. SPECIALIZED AGENTS
 #
-# # | Prompt component    | Question to answer
+#   | Prompt component    | Question to answer
 #   |---------------------|-------------------------------------
 # 1 | Persona             | Who am I?
 # 2 | Responsibility      | What should I accomplish?
