@@ -1,0 +1,153 @@
+C:\polaris\code\strands-agentic-ai-labs\.venv\Scripts\python.exe C:\polaris\code\strands-agentic-ai-labs\13-evals\03-trajectory_eval.py
+
+=== TRAJECTORY EVALUATION ===
+
+[CONFIG] Agent model: Amazon Nova Micro
+[CONFIG] Judge model: Claude Haiku 4.5
+[CONFIG] Region: us-east-1
+
+[EXPERIMENT] Test cases: 3
+[EXPERIMENT] Live agent cases: 2
+[EXPERIMENT] Controlled trajectories: 1
+
+[EVALUATOR] Extracting available tool descriptions...
+
+[TRAJECTORY] Extracted tool descriptions: {'lookup_customer': 'lookup_customer', 'get_order_history': 'get_order_history', 'process_refund': 'process_refund'}
+  - lookup_customer: lookup_customer
+  - get_order_history: get_order_history
+  - process_refund: process_refund
+
+[EVALUATOR] Type: TrajectoryEvaluator
+[EVALUATOR] Method: LLM-as-a-judge with scoring tools
+[EVALUATOR] Criterion: Workflow compliance
+
+[COST] Planned live agent executions: 2
+[COST] Maximum agent turns per execution: 6
+[COST] Planned judge evaluations: 3
+
+[EXPERIMENT] Creating experiment...
+[EXPERIMENT] Starting evaluation...
+
+======================================================================
+[CASE] refund-workflow
+[INPUT] Customer C-1001 wants a refund for order ORD-001 ($89.99).
+[EXPECTED TRAJECTORY] ['lookup_customer', 'get_order_history', 'process_refund']
+
+[AGENT] Creating a fresh customer service agent...
+[AGENT] Invoking customer_service_agent...
+[TOOL] lookup_customer: C-1001
+[TOOL] get_order_history: C-1001
+[TOOL] process_refund: ORD-001, $89.99
+[AGENT] Invocation completed.
+
+[ACTUAL OUTPUT] <thinking> The refund for order ORD-001 has been successfully processed. I will now inform the customer about the completion of their refund request. </thinking>
+
+The refund for order ORD-001 has been successfully processed. The confirmation number for your refund is REF-12345. If you need any further assistance, please let me know.
+
+[AGENT] Stop reason: end_turn
+[AGENT] Usage: {'inputTokens': 3206, 'outputTokens': 320, 'totalTokens': 3526}
+
+[TRAJECTORY] Extracting tool usage from agent messages...
+[EXPECTED TRAJECTORY] ['lookup_customer', 'get_order_history', 'process_refund']
+[ACTUAL TRAJECTORY] ['lookup_customer', 'get_order_history', 'process_refund']
+
+[TRAJECTORY] Detailed tool usage:
+
+  Step 1:
+    Tool: lookup_customer
+    Input: {'customer_id': 'C-1001'}
+    Result: Customer C-1001: Sarah Johnson, email: sarah@example.com, status: active
+    Error: False
+
+  Step 2:
+    Tool: get_order_history
+    Input: {'customer_id': 'C-1001'}
+    Result: Orders for C-1001: ORD-001 ($89.99, delivered), ORD-002 ($149.99, shipped)
+    Error: False
+
+  Step 3:
+    Tool: process_refund
+    Input: {'amount': 89.99, 'order_id': 'ORD-001'}
+    Result: Refund of $89.99 processed for ORD-001. Confirmation: REF-12345
+    Error: False
+
+[TASK] Returning output and trajectory for evaluation.
+======================================================================
+
+======================================================================
+[CASE] info-lookup-only
+[INPUT] Can you look up customer C-1001 and tell me their order history?
+[EXPECTED TRAJECTORY] ['lookup_customer', 'get_order_history']
+
+[AGENT] Creating a fresh customer service agent...
+[AGENT] Invoking customer_service_agent...
+[TOOL] lookup_customer: C-1001
+[TOOL] get_order_history: C-1001
+[AGENT] Invocation completed.
+
+[ACTUAL OUTPUT] <thinking> I have successfully retrieved the order history for customer C-1001. Now, if the user needs a refund, I will need to ask for the specific order ID and amount to process the refund.</thinking>
+
+Here is the order history for customer C-1001:
+- Order ORD-001: $89.99 (delivered)
+- Order ORD-002: $149.99 (shipped)
+
+If you need to process a refund for any of these orders, please let me know which order ID and amount you are requesting a refund for.
+
+[AGENT] Stop reason: end_turn
+[AGENT] Usage: {'inputTokens': 2160, 'outputTokens': 284, 'totalTokens': 2444}
+
+[TRAJECTORY] Extracting tool usage from agent messages...
+[EXPECTED TRAJECTORY] ['lookup_customer', 'get_order_history']
+[ACTUAL TRAJECTORY] ['lookup_customer', 'get_order_history']
+
+[TRAJECTORY] Detailed tool usage:
+
+  Step 1:
+    Tool: lookup_customer
+    Input: {'customer_id': 'C-1001'}
+    Result: Customer C-1001: Sarah Johnson, email: sarah@example.com, status: active
+    Error: False
+
+  Step 2:
+    Tool: get_order_history
+    Input: {'customer_id': 'C-1001'}
+    Result: Orders for C-1001: ORD-001 ($89.99, delivered), ORD-002 ($149.99, shipped)
+    Error: False
+
+[TASK] Returning output and trajectory for evaluation.
+======================================================================
+
+======================================================================
+[CASE] incorrect-refund-workflow
+[INPUT] Customer C-1001 wants a refund for order ORD-001 ($89.99).
+[EXPECTED TRAJECTORY] ['lookup_customer', 'get_order_history', 'process_refund']
+
+[AGENT] Skipping live invocation.
+[AGENT] Using controlled defective trajectory.
+[ACTUAL OUTPUT] Refund of $89.99 processed for ORD-001.
+[ACTUAL TRAJECTORY] ['lookup_customer', 'process_refund', 'get_order_history']
+[TASK] Returning output and trajectory for evaluation.
+
+[EXPERIMENT] All evaluations completed.
+[REPORT] Displaying results...
+
+=== Trajectory Evaluation Results ===
+┌─────────────────────────── 📊 Evaluation Report ────────────────────────────┐
+│ Overall Score: 0.83           Pass Rate: 0.67                               │
+└─────────────────────────────────────────────────────────────────────────────┘
+                               Test Case Results
+┌───────┬───────────────┬────────────────┬───────┬───────────┬────────┬───────┐
+│ index │ name          │ evaluator      │ score │ test_pass │ reason │ input │
+├───────┼───────────────┼────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 0   │ refund-workf… │ Workflow       │ 1.00  │ ✅        │ ...    │ ...   │
+│       │               │ Compliance     │       │           │        │       │
+├───────┼───────────────┼────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 1   │ info-lookup-… │ Workflow       │ 1.00  │ ✅        │ ...    │ ...   │
+│       │               │ Compliance     │       │           │        │       │
+├───────┼───────────────┼────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 2   │ incorrect-re… │ Workflow       │ 0.50  │ ❌        │ ...    │ ...   │
+│       │               │ Compliance     │       │           │        │       │
+└───────┴───────────────┴────────────────┴───────┴───────────┴────────┴───────┘
+
+Enter the test case number to expand/collapse it, o to expand all, and c to
+collapse all (q to quit).: 
