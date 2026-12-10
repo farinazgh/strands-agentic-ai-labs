@@ -1,0 +1,22 @@
+<available_skills>
+	<skill>
+		<name>account-troubleshooting</name>
+		<description>Guide for helping customers with account issues including password resets, identity verification, and account updates.</description>
+		<location>/var/task/skills/account-troubleshooting/SKILL.md</location>
+	</skill>
+	<skill>
+		<name>order-tracking</name>
+		<description>Help customers check the status of their orders, understand delivery timelines, and escalate delayed shipments.</description>
+		<location>/var/task/skills/order-tracking/SKILL.md</location>
+	</skill>
+	<skill>
+		<name>pdf-processing</name>
+		<description>Extract text and tables from PDF files</description>
+		<location>/var/task/skills/pdf-processing/SKILL.md</location>
+	</skill>
+	<skill>
+		<name>refund-processing</name>
+		<description>Step-by-step process for handling customer refund requests, including order verification, return window checks, and refund issuance.</description>
+		<location>/var/task/skills/refund-processing/SKILL.md</location>
+	</skill>
+</available_skills>

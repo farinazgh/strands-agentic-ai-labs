@@ -1,0 +1,210 @@
+{
+  "timestamp": "2026-12-09T15:50:19Z",
+  "accountId": "339712939282",
+  "region": "us-east-1",
+  "requestId": "4edb50bc-b855-47c8-9e44-9d920c1aec4b",
+  "operation": "ConverseStream",
+  "modelId": "us.amazon.nova-micro-v1:0",
+  "input": {
+    "inputContentType": "application/json",
+    "inputBodyJson": {
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "text": "Hello, I need help with my order."
+            }
+          ]
+        }
+      ],
+      "system": [
+        {
+          "text": "You are a customer service agent for an online electronics store.\nBe helpful, professional, and concise. Use the available tools to look up customer\ninformation and process requests. When a customer needs help, activate the appropriate\nskill for step-by-step guidance.\n\nImportant guidelines:\n- Always ask for the customer ID first if you don't have it.\n- Use the data returned by tools to answer questions. Do not ask the customer for\n  information that is already available in the tool results.\n- Never show internal IDs, system formats, or example data to the customer.\n- Be warm but efficient. Customers want their problem solved, not a long conversation."
+        },
+        {
+          "text": "<available_skills>\n<skill>\n<name>account-troubleshooting</name>\n<description>Guide for helping customers with account issues including password resets, identity verification, and account updates.</description>\n<location>/var/task/skills/account-troubleshooting/SKILL.md</location>\n</skill>\n<skill>\n<name>order-tracking</name>\n<description>Help customers check the status of their orders, understand delivery timelines, and escalate delayed shipments.</description>\n<location>/var/task/skills/order-tracking/SKILL.md</location>\n</skill>\n<skill>\n<name>pdf-processing</name>\n<description>Extract text and tables from PDF files</description>\n<location>/var/task/skills/pdf-processing/SKILL.md</location>\n</skill>\n<skill>\n<name>refund-processing</name>\n<description>Step-by-step process for handling customer refund requests, including order verification, return window checks, and refund issuance.</description>\n<location>/var/task/skills/refund-processing/SKILL.md</location>\n</skill>\n</available_skills>"
+        }
+      ],
+      "inferenceConfig": {
+        "maxTokens": 1024
+      },
+      "toolConfig": {
+        "tools": [
+          {
+            "toolSpec": {
+              "name": "lookup_customer",
+              "description": "lookup_customer",
+              "inputSchema": {
+                "json": {
+                  "type": "object",
+                  "properties": {
+                    "customer_id": {
+                      "type": "string",
+                      "description": "Parameter customer_id"
+                    }
+                  },
+                  "required": [
+                    "customer_id"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "toolSpec": {
+              "name": "get_order_history",
+              "description": "get_order_history",
+              "inputSchema": {
+                "json": {
+                  "type": "object",
+                  "properties": {
+                    "customer_id": {
+                      "type": "string",
+                      "description": "Parameter customer_id"
+                    }
+                  },
+                  "required": [
+                    "customer_id"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "toolSpec": {
+              "name": "process_refund",
+              "description": "process_refund",
+              "inputSchema": {
+                "json": {
+                  "type": "object",
+                  "properties": {
+                    "order_id": {
+                      "type": "string",
+                      "description": "Parameter order_id"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Parameter amount"
+                    }
+                  },
+                  "required": [
+                    "order_id",
+                    "amount"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "toolSpec": {
+              "name": "skills",
+              "description": "Activate a skill to load its full instructions.\n\nUse this tool to load the complete instructions for a skill listed in\nthe available_skills section of your system prompt.",
+              "inputSchema": {
+                "json": {
+                  "type": "object",
+                  "properties": {
+                    "skill_name": {
+                      "type": "string",
+                      "description": "Name of the skill to activate."
+                    }
+                  },
+                  "required": [
+                    "skill_name"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "toolSpec": {
+              "name": "retrieve_context",
+              "description": "Retrieve content that was offloaded from context.\n\nWhen content is offloaded (truncated, dropped, or summarized), the original is persisted and the placeholder left in its place ends in \"[ref: <id>]\". Pass that <id> as the reference to access the original content.\n\nOptions:\n  - pattern: regex/keyword to find matching lines with context\n  - line_range: { start, end } to read a specific span\n  - Without pattern/line_range: returns the full original content\n\nExamples:\n  { reference: \"toolu_abc\", pattern: \"error\" }\n  { reference: \"toolu_abc\", line_range: { start: 10, end: 25 } }\n  { reference: \"toolu_abc\" }",
+              "inputSchema": {
+                "json": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string",
+                      "description": "The <id> from the \"[ref: <id>]\" at the end of the offload placeholder."
+                    },
+                    "pattern": {
+                      "type": "string",
+                      "description": "Regex or keyword to grep for. Returns matching lines with context."
+                    },
+                    "context_lines": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Lines of context around each match (default: 5)."
+                    },
+                    "line_range": {
+                      "description": "Return only this span of lines.",
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "First line to return (1-indexed)."
+                        },
+                        "end": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Last line to return (1-indexed)."
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reference"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "toolChoice": {
+          "auto": {}
+        }
+      }
+    },
+    "inputTokenCount": 1366,
+    "cacheReadInputTokenCount": 0,
+    "cacheWriteInputTokenCount": 0
+  },
+  "output": {
+    "outputContentType": "application/json",
+    "outputBodyJson": {
+      "output": {
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "<thinking> The customer wants help with an order. To assist them, I will need their customer ID. I will also need to know the details of the order they are referring to, such as the order ID. If the customer provides an order ID, I will check the order status. If they need more specific help, I can activate the order-tracking skill.</thinking>\nCould you please provide your customer ID? This will help me look up your order details."
+            }
+          ]
+        }
+      },
+      "stopReason": "end_turn",
+      "metrics": {
+        "latencyMs": 667
+      },
+      "usage": {
+        "inputTokens": 1366,
+        "outputTokens": 96,
+        "totalTokens": 1462
+      }
+    },
+    "outputTokenCount": 96
+  },
+  "identity": {
+    "arn": "arn:aws:sts::339712939282:assumed-role/customer-service-agent-role/customer-service-agent"
+  },
+  "inferenceRegion": "us-west-2",
+  "projectArn": "arn:aws:bedrock:us-east-1:339712939282:project/default",
+  "schemaType": "ModelInvocationLog",
+  "schemaVersion": "1.0"
+}
