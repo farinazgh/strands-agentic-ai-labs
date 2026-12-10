@@ -1,0 +1,17 @@
+{
+  "targets": {
+    "default": {
+      "resources": {
+        "runtimes": {
+          "CourseAgent": {
+            "runtimeId": "CourseDemo_CourseAgent-LnXHSJ7TB9",
+            "runtimeArn": "arn:aws:bedrock-agentcore:us-east-1:339712939282:runtime/CourseDemo_CourseAgent-LnXHSJ7TB9",
+            "roleArn": "arn:aws:iam::339712939282:role/AgentCore-CourseDemo-defa-ApplicationAgentCourseAge-fqkr0i8Opd8K"
+          }
+        },
+        "stackName": "AgentCore-CourseDemo-default",
+        "deployHash": "f1d6a3d73f07ad06"
+      }
+    }
+  }
+}
