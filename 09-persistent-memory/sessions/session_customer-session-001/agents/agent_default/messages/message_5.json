@@ -1,0 +1,26 @@
+{
+  "message": {
+    "role": "assistant",
+    "content": [
+      {
+        "text": "Of course, Sarah. I have noted that you've provided your customer ID (C-1001). How can I assist you today? Here are some common areas where I can help:\n\n- Track an order\n- Request a refund\n- Troubleshoot an account issue\n\nPlease let me know which one or if you need help with something else!"
+      }
+    ],
+    "metadata": {
+      "usage": {
+        "inputTokens": 1290,
+        "outputTokens": 74,
+        "totalTokens": 1364
+      },
+      "metrics": {
+        "latencyMs": 586,
+        "timeToFirstByteMs": 415
+      }
+    },
+    "tracking_id": "d099cc8c-b175-45be-b600-046148efc62d"
+  },
+  "message_id": 5,
+  "redact_message": null,
+  "created_at": "2026-12-10T13:19:17.874630+00:00",
+  "updated_at": "2026-12-10T13:19:17.874643+00:00"
+}

@@ -1,0 +1,26 @@
+{
+  "message": {
+    "role": "assistant",
+    "content": [
+      {
+        "text": "Thank you for asking, Sarah. Based on our previous conversation, your customer ID is **C-1001**. If you need any more assistance or have any other questions, please let me know!"
+      }
+    ],
+    "metadata": {
+      "usage": {
+        "inputTokens": 1384,
+        "outputTokens": 44,
+        "totalTokens": 1428
+      },
+      "metrics": {
+        "latencyMs": 545,
+        "timeToFirstByteMs": 799
+      }
+    },
+    "tracking_id": "03ea9e50-301c-4607-acf3-497e30a27f9d"
+  },
+  "message_id": 7,
+  "redact_message": null,
+  "created_at": "2026-12-10T13:25:13.049683+00:00",
+  "updated_at": "2026-12-10T13:25:13.049692+00:00"
+}

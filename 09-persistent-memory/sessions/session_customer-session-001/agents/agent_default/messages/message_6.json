@@ -1,0 +1,15 @@
+{
+  "message": {
+    "role": "user",
+    "content": [
+      {
+        "text": "What is my customer ID? Answer using our previous conversation without calling any tools."
+      }
+    ],
+    "tracking_id": "df022e02-7205-4c22-975c-3d09dd115ab9"
+  },
+  "message_id": 6,
+  "redact_message": null,
+  "created_at": "2026-12-10T13:25:12.156805+00:00",
+  "updated_at": "2026-12-10T13:25:12.156810+00:00"
+}

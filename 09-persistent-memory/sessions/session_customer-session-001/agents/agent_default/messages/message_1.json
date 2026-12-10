@@ -1,0 +1,35 @@
+{
+  "message": {
+    "role": "assistant",
+    "content": [
+      {
+        "text": "<thinking> The customer has provided their customer ID. I need to use this ID to look up their account information. </thinking>\n\n"
+      },
+      {
+        "toolUse": {
+          "toolUseId": "tooluse_Mxbub40LDuDQ3QmUXwm9Y2",
+          "name": "lookup_customer",
+          "input": {
+            "customer_id": "C-1001"
+          }
+        }
+      }
+    ],
+    "metadata": {
+      "usage": {
+        "inputTokens": 1027,
+        "outputTokens": 50,
+        "totalTokens": 1077
+      },
+      "metrics": {
+        "latencyMs": 572,
+        "timeToFirstByteMs": 868
+      }
+    },
+    "tracking_id": "a3826d80-7423-4853-9f24-8f50a5782470"
+  },
+  "message_id": 1,
+  "redact_message": null,
+  "created_at": "2026-12-10T13:19:16.231772+00:00",
+  "updated_at": "2026-12-10T13:19:16.231784+00:00"
+}

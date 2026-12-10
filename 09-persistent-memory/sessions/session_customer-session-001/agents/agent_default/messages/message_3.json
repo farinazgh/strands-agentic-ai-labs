@@ -1,0 +1,26 @@
+{
+  "message": {
+    "role": "assistant",
+    "content": [
+      {
+        "text": "<thinking> I have retrieved the customer's account information. Now, I need to determine what the customer needs help with based on their initial message. </thinking>\n\nHello Sarah,\n\nThank you for providing your customer ID. Here is some information about your account:\n- **Name:** Sarah Johnson\n- **Email:** sarah.johnson@email.com\n- **Phone:** 555-0142\n- **Account Status:** Active\n\nHow can I assist you today? Here are some options you might be interested in:\n- Track an order\n- Request a refund\n- Troubleshoot an account issue\n\nPlease let me know which one or if you need help with something else!"
+      }
+    ],
+    "metadata": {
+      "usage": {
+        "inputTokens": 1135,
+        "outputTokens": 143,
+        "totalTokens": 1278
+      },
+      "metrics": {
+        "latencyMs": 858,
+        "timeToFirstByteMs": 475
+      }
+    },
+    "tracking_id": "e8355b96-c0ce-4279-885e-ebbebffd3e23"
+  },
+  "message_id": 3,
+  "redact_message": null,
+  "created_at": "2026-12-10T13:19:17.189570+00:00",
+  "updated_at": "2026-12-10T13:19:17.189581+00:00"
+}
